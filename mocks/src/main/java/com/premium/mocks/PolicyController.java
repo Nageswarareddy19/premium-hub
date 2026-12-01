@@ -48,4 +48,9 @@ public class PolicyController {
 	public Map<String, Object> received() {
 		return Map.of("count", received.size(), "unique", unique.size(), "refs", new ArrayList<>(received));
 	}
+
+	public Map<String, Object> find(String no) {
+		return policies.get(no);
+	}
+
 }

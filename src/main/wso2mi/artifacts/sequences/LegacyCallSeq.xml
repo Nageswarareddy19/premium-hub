@@ -1,0 +1,14 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sequence name="LegacyCallSeq" xmlns="http://ws.apache.org/ns/synapse">
+    <property name="messageType" value="application/xml" scope="axis2"/>
+    <property name="ContentType" value="application/xml" scope="axis2"/>
+    <log level="full">
+        <property name="step" value="before call"/>
+    </log>
+    <call>
+        <endpoint key="LegacyPolicyEP"/>
+    </call>
+    <log level="full">
+        <property name="step" value="after call"/>
+    </log>
+</sequence>

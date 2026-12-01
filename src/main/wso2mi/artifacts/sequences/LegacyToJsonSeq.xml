@@ -1,0 +1,53 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<sequence name="LegacyToJsonSeq" xmlns="http://ws.apache.org/ns/synapse">
+    <filter source="get-property('axis2','HTTP_SC')" regex="200">
+        <then>
+            <filter xpath="boolean(//Error)">
+                <then>
+                    <property name="HTTP_SC" value="404" scope="axis2"/>
+                    <payloadFactory media-type="json">
+                        <format>
+                            {
+                            "code": "POLICY_NOT_FOUND"
+                            }
+                        </format>
+                        <args/>
+                    </payloadFactory>
+                </then>
+                <else>
+                    <payloadFactory media-type="json">
+                        <format>
+                            {
+                            "policyNumber": "$1",
+                            "holderName": "$2",
+                            "status": "$3",
+                            "expiryDate":"$4",
+                            "premiumAmount": $5
+                            }
+                        </format>
+                        <args>
+                            <arg evaluator="xml" expression="//PolicyNumber"/>
+                            <arg evaluator="xml" expression="//HolderName"/>
+                            <arg evaluator="xml" expression="//Status"/>
+                            <arg evaluator="xml" expression="//ExpiryDate"/>
+                            <arg evaluator="xml" expression="//PremiumAmount"/>
+                        </args>
+                    </payloadFactory>
+                </else>
+            </filter>
+        </then>
+        <else>
+            <property name="HTTP_SC" value="502" scope="axis2"/>
+            <payloadFactory media-type="json">
+                <format>
+                    {
+                    "code" : "LEGACY_SYSTEM_ERROR"
+                    }
+                </format>
+                <args/>
+            </payloadFactory>
+        </else>
+    </filter>
+    <property name="messageType" value="application/json" scope="axis2"/>
+    <property name="ContentType" value="application/json" scope="axis2"/>
+</sequence>

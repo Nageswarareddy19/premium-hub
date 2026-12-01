@@ -3,7 +3,7 @@
     <http method="get" uri-template="http://localhost:9001/policy/policies/{uri.var.policyNumber}">
         <timeout>
             <duration>5000</duration>
-            <responseAction>fault</responseAction>
+            <responseAction>discard</responseAction>
         </timeout>
        
     </http>

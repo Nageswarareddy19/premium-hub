@@ -1,0 +1,115 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<api context="/lab" name="LabAPI" xmlns="http://ws.apache.org/ns/synapse">
+    <resource methods="GET" uri-template="/legacy/{policyNumber}">
+        <!-- 1. Path variable in, JSON out -->
+        <inSequence>
+            <log level="custom">
+                <property name="uriVarPolicyNumber" expression="$ctx:uri.var.policyNumber"/>
+                <property name="fullPath" expression="get-property('REST_FULL_REQUEST_PATH')"/>
+            </log>
+            <payloadFactory media-type="xml">
+                <format>
+                    <PolicyRequest xmlns="">
+                        <PolicyNumber>$1</PolicyNumber>
+                    </PolicyRequest>
+                </format>
+                <args>
+                    <arg evaluator="xml" expression="$ctx:uri.var.policyNumber"/>
+                </args>
+            </payloadFactory>
+            <sequence key="LegacyCallSeq"/>
+            <sequence key="LegacyToJsonSeq"/>
+            <respond/>
+        </inSequence>
+        <faultSequence>
+            <log level="custom">
+                <property name="faultCode" expression="get-property('ERROR_CODE')"/>
+                <property name="faultMessage" expression="get-property('ERROR_MESSAGE')"/>
+            </log>
+            <property name="HTTP_SC" value="502" scope="axis2"/>
+            <payloadFactory media-type="json">
+                <format> { "code" :"LEGACY_SYSTEM_ERROR" }</format>
+                <args/>
+            </payloadFactory>
+            <respond/>
+        </faultSequence>
+    </resource>
+    <!-- 2. JSON IN, json OUT-->
+    <resource methods="POST" uri-template="/legacy-json">
+        <inSequence>
+            <payloadFactory media-type="xml">
+                <format>
+                    <PolicyRequest xmlns="">
+                        <PolicyNumber>$1</PolicyNumber>
+                    </PolicyRequest>
+                </format>
+                <args>
+                    <arg evaluator="json" expression="$.policyNumber"/>
+                </args>
+            </payloadFactory>
+            <sequence key="LegacyCallSeq"/>
+            <sequence key="LegacyToJsonSeq"/>
+            <respond/>
+        </inSequence>
+        <faultSequence>
+            <log level="custom">
+                <property name="faultCode" expression="get-property('ERROR_CODE')"/>
+            </log>
+            <property name="HTTP_SC" value="502" scope="axis2"/>
+            <payloadFactory media-type="json">
+                <format>
+                    {
+                    "code": "LEGACY_SYSTEM_ERROR"
+                    }
+                </format>
+                <args>
+                </args>
+            </payloadFactory>
+            <respond/>
+        </faultSequence>
+    </resource>
+    <resource methods="GET" uri-template="/legacy/{policyNumber}/view">
+        <inSequence>
+            <payloadFactory media-type="xml">
+                <format>
+                    <PolicyRequest xmlns="">
+                        <PolicyNumber>$1</PolicyNumber>
+                    </PolicyRequest>
+                </format>
+                <args>
+                    <arg evaluator="xml" expression="$ctx:uri.var.policyNumber"/>
+                </args>
+            </payloadFactory>
+            <sequence key="LegacyCallSeq"/>
+            <enrich>
+                <source clone="true" type="body"/>
+                <target property="legacyRaw" type="property"/>
+            </enrich>
+            <sequence key="LegacyToJsonSeq"/>
+            <filter source="get-property('query.param.format')" regex="xml">
+                <then>
+                    <enrich>
+                        <source clone="true" type="property" property="legacyRaw"/>
+                        <target type="body"/>
+                    </enrich>
+                    <property name="messageType" value="application/xml" scope="axis2"/>
+                    <property name="ContentType" value="application/xml" scope="axis2"/>
+                </then>
+                <else/>
+            </filter>
+            <respond/>
+        </inSequence>
+        <faultSequence>
+            <property name="HTTP_SC" scope="axis2" value="502"/>
+            <payloadFactory media-type="json">
+                <format>
+                    {
+                    "code" : "LEGACY_SYSTEM_ERROR"
+                    }
+                </format>
+                <args/>
+            </payloadFactory>
+            <respond/>
+        </faultSequence>
+    </resource>
+</api>
